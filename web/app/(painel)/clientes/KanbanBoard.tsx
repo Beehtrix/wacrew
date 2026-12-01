@@ -4,9 +4,10 @@ import { useState } from "react";
 import { corDoPonto } from "@/app/components/Etiqueta";
 import { cn } from "@/app/components/ui";
 import type { ClienteCard } from "@/lib/clientes";
-import { colunaDoCartao, type KanbanState } from "@/lib/kanban";
+import { colunaDoCartao, moverCartao, type KanbanState } from "@/lib/kanban";
 import { CartaoCliente } from "./CartaoCliente";
 import { IcFechar, IcMais, IcSetaBaixo } from "./icones";
+import { MenuMoverColuna } from "./MenuMoverColuna";
 
 async function postKanban(body: Record<string, unknown>): Promise<KanbanState | null> {
   try {
@@ -222,6 +223,19 @@ export function KanbanBoard({
                     className={arrastando === c.slug ? "opacity-40" : ""}
                   >
                     <CartaoCliente c={c} conhecidas={conhecidas} />
+                    <div className="mt-1 flex justify-end">
+                      <MenuMoverColuna
+                        colunas={kanban.colunas}
+                        atualId={col.id}
+                        onMover={(colunaId) =>
+                          void aplicar(moverCartao(kanban, c.slug, colunaId), {
+                            acao: "mover",
+                            slug: c.slug,
+                            colunaId,
+                          })
+                        }
+                      />
+                    </div>
                   </div>
                 ))}
               </div>
