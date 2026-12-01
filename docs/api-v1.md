@@ -124,7 +124,9 @@ DevTools.
 ## Limite de taxa
 
 120 requisições por minuto por token, ajustável em `WAC_API_RATE_LIMIT`. A resposta
-traz `x-ratelimit-remaining`; ao estourar, 429 com `retry-after`.
+traz `x-ratelimit-remaining`; ao estourar, 429 com `retry-after`. Se `WAC_API_RATE_LIMIT`
+não estiver definido, vale 120 sem aviso. Valor vazio, não numérico, não inteiro ou menor
+que 1 é ignorado, com um aviso no log, e vale 120.
 
 É janela em memória, por instância — contém cliente com laço desgovernado, não
 pretende ser defesa contra abuso distribuído.
