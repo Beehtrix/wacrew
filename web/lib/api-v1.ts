@@ -77,15 +77,43 @@ async function autenticar(req: Request): Promise<TokenRegistrado | null> {
 // Janela fixa por token, em memória. Suficiente para conter cliente com laço
 // desgovernado; não pretende ser defesa contra abuso distribuído.
 const JANELA_MS = 60_000;
-const TETO_PADRAO = Number(process.env.WAC_API_RATE_LIMIT ?? 120);
+export const TETO_PADRAO_REQUISICOES = 120;
+
+function inteiroPositivo(raw: string | undefined): number | null {
+  if (raw === undefined || raw.trim() === "") return null;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 1 ? n : null;
+}
+
+/**
+ * Lê `WAC_API_RATE_LIMIT`. Ausente, vazio, não numérico ou < 1 cai no padrão (120):
+ * sem isso `Number("abc")` dá NaN (todo request depois do primeiro leva 429) e
+ * `Number("")` dá 0.
+ */
+export function parseRateLimit(raw: string | undefined): number {
+  return inteiroPositivo(raw) ?? TETO_PADRAO_REQUISICOES;
+}
+
+function lerTeto(raw: string | undefined): number {
+  const teto = parseRateLimit(raw);
+  // Roda no carregamento do módulo, então o aviso sai uma vez só.
+  if (raw !== undefined && inteiroPositivo(raw) === null) {
+    console.warn(
+      `[api-v1] WAC_API_RATE_LIMIT=${JSON.stringify(raw)} inválido, usando ${teto} requisições/min`,
+    );
+  }
+  return teto;
+}
+
+const TETO_PADRAO = lerTeto(process.env.WAC_API_RATE_LIMIT);
 const contadores = new Map<string, { ate: number; usos: number }>();
 
 function dentroDoLimite(tokenId: string): { ok: boolean; restante: number; resetEm: number } {
   const agora = Date.now();
-  const atual = contadores.get(tokenId);
+  let atual = contadores.get(tokenId);
   if (!atual || agora > atual.ate) {
-    contadores.set(tokenId, { ate: agora + JANELA_MS, usos: 1 });
-    return { ok: true, restante: TETO_PADRAO - 1, resetEm: agora + JANELA_MS };
+    atual = { ate: agora + JANELA_MS, usos: 0 };
+    contadores.set(tokenId, atual);
   }
   atual.usos += 1;
   return {
