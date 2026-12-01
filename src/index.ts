@@ -22,6 +22,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { AntiFlood } from './app/anti-flood.js';
 import { Collector } from './app/collector.js';
 import { Despacho } from './app/despacho.js';
+import { Despertador, enviarPelaTarefa } from './app/despertador.js';
 import { githubIssues } from './app/github-issues.js';
 import { Radar } from './app/radar.js';
 import { Reconciler } from './app/reconciler.js';
@@ -155,9 +156,26 @@ async function main(): Promise<void> {
     sendText: (jid, text) => gateway.sendText(jid, text),
   });
 
+  // Plantão na nuvem: dispara a tarefa agendada do Claude quando cliente escreve
+  // num chat com alerta ligado. Só liga com a tarefa e o token dela configurados.
+  const plantaoTarefa = process.env.WAC_PLANTAO_TAREFA?.trim();
+  const plantaoToken = process.env.WAC_PLANTAO_TOKEN?.trim();
+  const despertador =
+    plantaoTarefa && plantaoToken
+      ? new Despertador({
+          dataDir: env.DATA_DIR,
+          conta: process.env.WAC_PLANTAO_CONTA?.trim() || 'principal',
+          enviar: enviarPelaTarefa({ tarefa: plantaoTarefa, token: plantaoToken }),
+          selfJid: () => gateway.selfJid(),
+          sendText: (jid, text) => gateway.sendText(jid, text),
+        })
+      : null;
+  despertador?.start();
+
   // Cada mensagem nova é entregue ao collector (fire-and-forget seguro).
   gateway.onMessage((msg) => {
     antiFlood.observar(msg);
+    void despertador?.onMensagem(msg);
     void antiFlood.onMensagem(msg);
     void collector.handle(msg);
     void despacho.onMensagem(msg);
