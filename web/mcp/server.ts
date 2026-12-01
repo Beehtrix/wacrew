@@ -28,6 +28,7 @@ import { z } from "zod";
 // arquivo roda sob tsx (fora do Next), que não resolve os paths do tsconfig —
 // o alias passa no tsc e no next build e só quebra na hora de subir o MCP.
 import { comConta, contas } from "../lib/contas";
+import { casaMensagemBusca, normalizarBusca } from "../lib/busca";
 import { compact } from "../lib/context";
 import { type MessageView } from "../lib/data";
 import { ensureLocalMedia } from "../lib/cloud-media";
@@ -500,11 +501,16 @@ server.registerTool(
   "buscar",
   {
     description:
-      "Busca um texto nas mensagens e transcrições. Sem 'grupo', procura em todos. Retorna os trechos " +
+      "Busca um texto nas mensagens e transcrições (case and accent insensitive). Sem 'grupo', procura em todos. Retorna os trechos " +
       "que casam (mais recentes primeiro), limitado a 'limite' (default 50) pra não estourar — se " +
       "truncar, o retorno avisa em 'truncado'. Pra ler a conversa em volta de um resultado, use 'ler_mensagens' com 'desde'.",
     inputSchema: {
-      texto: z.string().describe("termo a procurar (case-insensitive)"),
+      texto: z
+        .string()
+        .refine((s) => normalizarBusca(s.trim()).length > 0, {
+          message: "termo de busca não pode ser vazio",
+        })
+        .describe("termo a procurar (case and accent insensitive)"),
       grupo: z.string().optional().describe("slug para restringir a um grupo"),
       limite: z
         .number()
@@ -516,16 +522,16 @@ server.registerTool(
   },
   async ({ texto, grupo, limite }) => {
     try {
+      const alvo = normalizarBusca(texto.trim());
+      if (!alvo) return fail("termo de busca não pode ser vazio");
       const teto = limite ?? 50;
-      const alvo = texto.toLowerCase();
       const c = await contacts();
       const slugs = grupo ? [grupo] : (await dsListGroups()).map((g) => g.slug);
       const hits: Array<{ grupo: string; ts: string } & ReturnType<typeof compact>> = [];
       for (const slug of slugs) {
         const msgs = grupo ? (await mensagensDaConversa(slug)).msgs : await dsGroupMessages(slug);
         for (const m of msgs) {
-          const haystack = `${m.text}\n${m.transcript ?? ""}`.toLowerCase();
-          if (haystack.includes(alvo)) hits.push({ grupo: slug, ts: m.timestamp, ...compact(m, c) });
+          if (casaMensagemBusca(m, alvo)) hits.push({ grupo: slug, ts: m.timestamp, ...compact(m, c) });
         }
       }
       // Mais recentes primeiro, depois aplica o teto.
