@@ -35,6 +35,7 @@ import { ensureLocalMedia } from "../lib/cloud-media";
 import { extractDocumentText } from "../lib/documents";
 import { DATA_DIR, safeDataPath } from "../lib/paths";
 import { marcarRajadas } from "../lib/rajada";
+import { alvoDaReacao, pastaDoChat } from "../lib/reagir-alvo";
 import { canonicalSlug, matchGrupo } from "../lib/resolve-grupo";
 import { slugify } from "../lib/slug";
 import { skillDeVoz } from "../lib/skill-voz";
@@ -948,7 +949,11 @@ async function resolveDestino(
   if (g.includes("@") || /^\d{8,}$/.test(g)) {
     const userPart = numberFromJid(g);
     const jid = sendableDmJid(await contacts(), userPart);
-    return jid ? { jid, label: jid } : { jid: null, label: g };
+    if (!jid) return { jid: null, label: g };
+    // Mesma regra do ramo `dm-<n>`: pasta real é `dm-<telefone>` (ou o handle
+    // quando só o LID é conhecido). Sem isso, `reagir`/`contextoDoChat` caem
+    // no slugify do jid (`5511...-s-whatsapp-net`) e erram a pasta.
+    return { jid, label: jid, slug: `dm-${numberFromJid(jid)}` };
   }
   // Grupo: casa por jid, nome exato OU slug (ver matchGrupo / resolve-grupo.ts).
   // O slug devolvido é o CANÔNICO (persistido) — estável mesmo se renomearem o grupo.
@@ -1584,18 +1589,24 @@ server.registerTool(
   },
   async ({ grupo, msgId, emoji, participant, fromMe }) => {
     try {
-      const { jid, label } = await resolveDestino(grupo);
+      const destino = await resolveDestino(grupo);
+      const { jid, label } = destino;
       if (!jid) return fail(`destino não encontrado: ${grupo}`);
       // A key da reação precisa de fromMe (e, em grupo, do participant autor) —
       // sem eles o WhatsApp descarta a reação em silêncio no aparelho. O
       // histórico sabe de quem é a msg, então resolvemos aqui em vez de exigir
       // do chamador. Override manual só quando o chamador passa explicitamente.
       if (participant === undefined && fromMe === undefined) {
-        const alvo = (await mensagensDaConversa(slugify(grupo))).msgs.find((m) => m.id === msgId);
-        if (alvo) {
-          fromMe = alvo.fromMe === true;
-          participant = fromMe ? undefined : (alvo.sender ?? undefined);
+        const slug = pastaDoChat(destino, grupo);
+        const alvo = alvoDaReacao((await mensagensDaConversa(slug)).msgs, msgId);
+        if (!alvo.found) {
+          return fail(
+            `mensagem ${msgId} não encontrada no histórico de "${label}" (pasta ${slug}); ` +
+              "confira o msgId em ler_mensagens — reação com key incompleta seria descartada pelo WhatsApp",
+          );
         }
+        fromMe = alvo.fromMe;
+        participant = alvo.participant;
       }
       await dsReact(jid, msgId, emoji, participant, fromMe);
       return ok({ destino: label, msgId, emoji }, emoji ? `Reação ${emoji} enviada.` : "Reação removida.");
