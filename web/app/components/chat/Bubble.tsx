@@ -5,6 +5,7 @@ import { corDoMatiz, matizDoNome } from "@/lib/aparencia";
 import { type Autoria, agruparReacoes, horaCurta } from "@/lib/caixa";
 import type { MessageView, PollView } from "@/lib/data";
 import { instanteLongo } from "@/lib/formatar-data";
+import { descricaoImagem } from "@/lib/midia-imagem";
 import { LiveAudio } from "../LiveAudio";
 import { checarSessao, useRotas } from "../RotasPainel";
 import { Avatar, Button, cn, ScanShimmer, Icone } from "../ui";
@@ -387,7 +388,7 @@ export function Bubble({
 }
 
 /** Imagem que não chegou a este painel vira um aviso no lugar do quadro quebrado. */
-function Imagem({ src, className }: { src: string; className: string }) {
+function Imagem({ src, alt, className }: { src: string; alt: string; className: string }) {
   const [falhou, setFalhou] = useState(false);
   if (falhou) {
     return (
@@ -397,18 +398,26 @@ function Imagem({ src, className }: { src: string; className: string }) {
     );
   }
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
-      alt=""
-      loading="lazy"
-      // O erro pode chegar antes da hidratação, quando o onError ainda não existe.
-      ref={(img) => {
-        if (img?.complete && img.naturalWidth === 0 && img.currentSrc) setFalhou(true);
-      }}
-      onError={() => setFalhou(true)}
-      className={className}
-    />
+    <a
+      href={src}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={`Abrir em tamanho original (nova aba): ${alt}`}
+      className="block w-fit max-w-full rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        // O erro pode chegar antes da hidratação, quando o onError ainda não existe.
+        ref={(img) => {
+          if (img?.complete && img.naturalWidth === 0 && img.currentSrc) setFalhou(true);
+        }}
+        onError={() => setFalhou(true)}
+        className={className}
+      />
+    </a>
   );
 }
 
@@ -452,9 +461,9 @@ function Media({ slug, m }: { slug: string; m: MessageView }) {
         <video src={src} autoPlay loop muted playsInline className="mb-2 w-[280px] max-w-full rounded-[8px] border border-line" />
       );
     case "image":
-      return <Imagem src={src} className="mb-2 w-[320px] max-w-full rounded-[8px] border border-line" />;
+      return <Imagem src={src} alt={descricaoImagem(m.type, m.text, m.senderName)} className="mb-2 w-[320px] max-w-full rounded-[8px] border border-line" />;
     case "sticker":
-      return <Imagem src={src} className="h-28 w-28 object-contain" />;
+      return <Imagem src={src} alt={descricaoImagem(m.type, m.text, m.senderName)} className="h-28 w-28 object-contain" />;
     case "document":
       return (
         <div className="mb-2 space-y-1.5">
