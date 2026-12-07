@@ -31,7 +31,7 @@
 
 <p align="center"><a href="https://vibehub.academy/"><img alt="Supported by Vibehub Academy" src="docs/assets/apoio-vibehub-en.svg" height="32"></a></p>
 
-<p align="center"><a href="https://wacrew.com.br">wacrew.com.br</a> · <a href="./README.md">Read in English</a> · <a href="./README.pt-BR.md">Leia em português</a> · ⭐ <b>Si WACrew te sirve, una estrella ayuda a que otros lo encuentren.</b></p>
+<p align="center"><a href="https://wacrew.com.br">wacrew.com.br</a> · <a href="./README.md">Read in English</a> · <a href="./README.pt-BR.md">Leia em português</a> · <a href="./README.de.md">Auf Deutsch lesen</a> · ⭐ <b>Si WACrew te sirve, una estrella ayuda a que otros lo encuentren.</b></p>
 
 <p align="center"><img src="docs/screenshots/demo-auto.gif" width="551" alt="La IA escribe un borrador de respuesta; al activar AUTO, escribe y responde sola"></p>
 
