@@ -25,6 +25,7 @@ import { promisify } from "node:util";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
+import pacoteMcp from "../../packages/mcp/package.json";
 // Imports do painel entram por caminho RELATIVO, nunca pelo alias "@/": este
 // arquivo roda sob tsx (fora do Next), que não resolve os paths do tsconfig —
 // o alias passa no tsc e no next build e só quebra na hora de subir o MCP.
@@ -354,8 +355,8 @@ const INSTRUCTIONS =
  * Comunica via stdio — só roda quando o cliente (Claude) chama uma ferramenta.
  */
 const INFO = {
-  name: "whatsapp-collector",
-  version: process.env.WACREW_MCP_VERSION ?? "0.1.0",
+  name: "wacrew",
+  version: process.env.WACREW_MCP_VERSION ?? pacoteMcp.version,
 };
 
 /**
