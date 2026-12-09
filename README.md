@@ -189,7 +189,7 @@ Tool names are in Portuguese because the project started in Brazil. Descriptions
 
 | Tool | English | When to use it |
 |---|---|---|
-| `listar_grupos` | list groups | Start here: lists every collected chat (groups and DMs) and the `slug` the other tools take. |
+| `listar_grupos` | list groups | Start here: lists the collected chats (groups and DMs) and the `slug` the other tools take. `busca` and `limite` narrow the list; `total`/`mostrados`/`truncado` report the cut. |
 | `ler_mensagens` | read messages | Read one chat's history, text plus transcripts already made; filter by date and limit. |
 | `buscar` | search | Find a term in messages and transcripts. |
 | `transcrever` | transcribe | Transcribe one audio/video by `mediaPath` or `id`, or a batch of up to 8 pending ones; reuses the cache. |
