@@ -71,7 +71,7 @@ export function Composer({
   function onPaste(e: React.ClipboardEvent) {
     const item = Array.from(e.clipboardData.items).find((it) => it.type.startsWith("image/"));
     const file = item?.getAsFile();
-    if (!file) return;
+    if (!file || sending) return;
     e.preventDefault();
     setPendingImage((prev) => {
       if (prev) URL.revokeObjectURL(prev.url);
@@ -85,6 +85,24 @@ export function Composer({
       return null;
     });
   }
+
+  // Remove only the image this request sent; a newer paste must survive.
+  function clearPendingIf(file: File) {
+    setPendingImage((prev) => {
+      if (prev?.file !== file) return prev;
+      URL.revokeObjectURL(prev.url);
+      return null;
+    });
+  }
+
+  // A pasted image belongs to the conversation it was pasted in.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only on conversation change
+  useEffect(() => {
+    setPendingImage((prev) => {
+      if (prev) URL.revokeObjectURL(prev.url);
+      return null;
+    });
+  }, [slug, groupJid]);
 
   // Revoga o ObjectURL da imagem colada ao trocar ou desmontar.
   useEffect(() => {
@@ -106,6 +124,7 @@ export function Composer({
     const body = text.trim();
     const pedido = body ? rotas.enviarTexto(slug, groupJid, body) : null;
     if (!pedido || sending) return;
+    const focoNoCampo = document.activeElement === taRef.current;
     setSending(true);
     setError(null);
     try {
@@ -120,20 +139,22 @@ export function Composer({
       // Corpo que não é JSON (proxy, página de erro) não vira erro de parse na tela.
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!res.ok || !data.ok) throw new Error(data.error ?? "falha no envio");
-      setText("");
+      setText((prev) => (prev.trim() === body ? "" : prev));
       // Atualiza assim que o coletor registrar a própria mensagem.
       setTimeout(onSent, 1000);
     } catch (e) {
       setError(e instanceof Error ? e.message : "erro");
     } finally {
       setSending(false);
-      if (!semDestino) requestAnimationFrame(() => taRef.current?.focus());
+      if (focoNoCampo && !semDestino) requestAnimationFrame(() => taRef.current?.focus());
     }
   }
 
   async function sendFile(file: File) {
     const alvo = rotas.enviarMidia(slug, groupJid);
     if (!alvo || sending) return;
+    const legenda = text.trim();
+    const focoNoCampo = document.activeElement === taRef.current;
     setSending(true);
     setError(null);
     try {
@@ -141,18 +162,18 @@ export function Composer({
       for (const [k, v] of Object.entries(alvo.campos)) form.set(k, v);
       form.set("kind", kindOf(file));
       form.set("file", file);
-      if (text.trim()) form.set("caption", text.trim());
+      if (legenda) form.set("caption", legenda);
       const res = checarSessao(await fetch(alvo.url, { method: "POST", body: form }), rotas);
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!res.ok || !data.ok) throw new Error(data.error ?? "falha no envio");
-      clearPending();
-      setText("");
+      clearPendingIf(file);
+      setText((prev) => (prev.trim() === legenda ? "" : prev));
       setTimeout(onSent, 1200);
     } catch (e) {
       setError(e instanceof Error ? e.message : "erro");
     } finally {
       setSending(false);
-      if (!semDestino) requestAnimationFrame(() => taRef.current?.focus());
+      if (focoNoCampo && !semDestino) requestAnimationFrame(() => taRef.current?.focus());
     }
   }
 
@@ -168,6 +189,7 @@ export function Composer({
             <button
               type="button"
               onClick={clearPending}
+              disabled={sending}
               aria-label="Remover imagem"
               className="grid h-6 w-6 place-items-center rounded-[6px] text-fg-faint hover:bg-elevated hover:text-danger"
             >
