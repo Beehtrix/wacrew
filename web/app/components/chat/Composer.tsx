@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { atributosDoCampo } from "@/lib/campo-envio";
 import { ehPonteiroGrosso } from "@/lib/ponteiro-grosso";
 import { checarSessao, useRotas } from "../RotasPainel";
 import { Button, IconButton, Icone } from "../ui";
@@ -95,9 +96,7 @@ export function Composer({
   // Enter ou Enviar: manda a imagem colada (legenda = texto) se houver, senão o texto.
   async function submit() {
     if (pendingImage) {
-      const file = pendingImage.file;
-      clearPending();
-      await sendFile(file);
+      await sendFile(pendingImage.file);
       return;
     }
     send();
@@ -128,6 +127,7 @@ export function Composer({
       setError(e instanceof Error ? e.message : "erro");
     } finally {
       setSending(false);
+      if (!semDestino) requestAnimationFrame(() => taRef.current?.focus());
     }
   }
 
@@ -145,12 +145,14 @@ export function Composer({
       const res = checarSessao(await fetch(alvo.url, { method: "POST", body: form }), rotas);
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!res.ok || !data.ok) throw new Error(data.error ?? "falha no envio");
+      clearPending();
       setText("");
       setTimeout(onSent, 1200);
     } catch (e) {
       setError(e instanceof Error ? e.message : "erro");
     } finally {
       setSending(false);
+      if (!semDestino) requestAnimationFrame(() => taRef.current?.focus());
     }
   }
 
@@ -195,8 +197,9 @@ export function Composer({
           }}
           rows={1}
           placeholder={semDestino ? "Ainda não há mensagem nesta conversa para responder" : "Responder como você…"}
-          disabled={semDestino || sending}
-          className="block max-h-40 min-h-[46px] w-full resize-none bg-transparent px-3.5 pb-1 pt-3 text-[14px] leading-[1.5] text-fg outline-none placeholder:text-fg-mute disabled:opacity-60 max-[860px]:text-[16px]"
+          {...atributosDoCampo({ sending, semDestino })}
+          aria-busy={sending}
+          className="block max-h-40 min-h-[46px] w-full resize-none bg-transparent px-3.5 pb-1 pt-3 text-[14px] leading-[1.5] text-fg outline-none placeholder:text-fg-mute disabled:opacity-60 read-only:opacity-60 max-[860px]:text-[16px]"
         />
         <div className="flex items-center gap-0.5 px-2 pb-2 pt-1">
           <input
