@@ -89,6 +89,13 @@ Or in any MCP client config:
 | `WAC_CLOUD_URL` | Your WACrew panel URL. Put HTTPS in front of it (Caddy, a tunnel, etc.). |
 | `WAC_CLOUD_USER`, `WAC_CLOUD_PASS` | The panel login (`PANEL_USER` / `PANEL_PASS`). |
 | `WAC_DATA_DIR` | Optional. Local cache for downloaded media. Default `~/.wacrew/data`. |
+| `OPENROUTER_API_KEY` | Optional. OpenRouter API key for cloud transcription (posture check, `assistir_video`, transcription off Apple Silicon). |
+| `TRANSCRIBE_BACKEND` | Optional. Force transcription backend: `mlx`, `openrouter`, or `whispercpp`. Default: `mlx` on Apple Silicon Mac, `openrouter` otherwise. |
+| `WAC_SKILL_VOZ` | Optional. Path to a custom voice skill file (the skill filled by `gerar_voz`). |
+| `WAC_MLX_WHISPER` | Optional. Path to `mlx_whisper` binary. Default `mlx_whisper`. |
+| `WAC_TRANSCRIBE_PORT` | Optional. Port for the warm MLX service. Default `4320`. |
+| `WAC_WHISPERCPP_BIN` | Optional. Path to `whisper-cli` binary. Default `whisper-cli`. |
+| `WAC_WHISPERCPP_MODEL` | Optional. Path to whisper.cpp ggml model (required if using `whispercpp` backend). |
 
 Running the collector on the same machine instead? Set `WAC_DATA_DIR` to its `data/` folder and
 leave `WAC_CLOUD_URL` empty: the MCP reads the files directly.
@@ -98,6 +105,19 @@ leave `WAC_CLOUD_URL` empty: the MCP reads the files directly.
 Sending is the user's call. Each chat has a mode: `confirmar` (default, the agent shows the text
 and waits for your OK) or `autonomo`. WACrew uses Baileys (WhatsApp Web multi-device), not the
 official API: use it with people who already talk to you, never for bulk messaging.
+
+## Requirements
+
+- **ffmpeg** is required for `ver_video` and `assistir_video` (video inspection) and for the `whispercpp` transcription backend (converts WhatsApp .ogg to WAV).
+
+## Skills
+
+The server instructions ask the agent to load two skills from the repo:
+
+- `voz-do-operador` — the operator's voice style (filled by the `gerar_voz` tool).
+- `comunicacao-cliente` — client communication conduct.
+
+Both skills live in `.claude/skills/` in the repository. They are not bundled in the npm package; the agent loads them from the local repo checkout.
 
 ## License
 
