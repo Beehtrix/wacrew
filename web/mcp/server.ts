@@ -2028,7 +2028,10 @@ server.registerTool(
       "limite_mensagens = mensagens do cliente em 30 dias que o plano comporta (null tira o limite); acima dele o dashboard aponta acima-do-contrato.",
     inputSchema: {
       grupo: z.string().describe("slug do grupo ou DM"),
-      estado: z.enum(["ativo", "encerrado", "pausado", "sem"]).optional(),
+      estado: z
+        .enum(["ativo", "encerrado", "pausado", "sem"])
+        .optional()
+        .describe("estado comercial (ativo, encerrado, pausado ou sem); ausente = mantém"),
       inicio: z.string().nullable().optional().describe("YYYY-MM-DD ou null"),
       fim: z.string().nullable().optional().describe("YYYY-MM-DD ou null"),
       valorMensal: z.number().nullable().optional().describe("reais por mês, ou null"),
@@ -2039,7 +2042,7 @@ server.registerTool(
         .nullable()
         .optional()
         .describe("mensagens do cliente em 30 dias que o plano comporta (inteiro ≥ 1); null tira o limite"),
-      nota: z.string().optional(),
+      nota: z.string().optional().describe("anotação livre sobre o contrato; ausente = mantém"),
     },
   },
   async ({ grupo, ...args }) => {
@@ -2230,8 +2233,8 @@ server.registerTool(
       duracao_min: z.number().int().optional().describe("duração em minutos quando não há fim; padrão 30"),
       dia_inteiro: z.boolean().optional().describe("true = evento de dia inteiro"),
       agenda: z.string().optional().describe("id da agenda; padrão a principal"),
-      descricao: z.string().optional(),
-      local: z.string().optional(),
+      descricao: z.string().optional().describe("pauta do evento no Google Agenda; ausente = sem descrição"),
+      local: z.string().optional().describe("local ou endereço do evento; ausente = sem local"),
       convidados: z.array(z.string()).optional().describe("e-mails; o Google manda convite por e-mail"),
       meet: z.boolean().optional().describe("true = cria link do Google Meet"),
     },
@@ -2266,11 +2269,17 @@ server.registerTool(
     inputSchema: {
       agenda: z.string().describe("id da agenda (vem do agenda_ver)"),
       id: z.string().describe("id do evento (vem do agenda_ver)"),
-      titulo: z.string().optional(),
-      inicio: z.string().optional(),
-      fim: z.string().optional(),
-      duracao_min: z.number().int().optional(),
-      dia_inteiro: z.boolean().optional(),
+      titulo: z.string().optional().describe("novo título; ausente = mantém"),
+      inicio: z
+        .string()
+        .optional()
+        .describe("nova data-hora ISO (sem fuso = Brasília) ou YYYY-MM-DD com dia_inteiro; ausente = mantém"),
+      fim: z
+        .string()
+        .optional()
+        .describe("novo fim em data-hora ISO (sem fuso = Brasília); ausente = mantém, e início sem fim mantém a duração"),
+      duracao_min: z.number().int().optional().describe("duração em minutos quando não há fim; ausente = mantém"),
+      dia_inteiro: z.boolean().optional().describe("true = dia inteiro; ausente = mantém"),
       descricao: z.string().optional().describe("'' apaga"),
       local: z.string().optional().describe("'' apaga"),
       convidados: z.array(z.string()).optional().describe("lista nova completa de e-mails"),
